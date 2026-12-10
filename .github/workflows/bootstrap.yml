@@ -10,14 +10,21 @@ permissions:
 
 jobs:
   unpack:
-    if: ${{ hashFiles('wrapper.tar.gz') != '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Unpack the wrapper archive into the repo
         run: |
-          tar xzf wrapper.tar.gz
-          rm -f wrapper.tar.gz
+          set -e
+          F=$(ls -1 *wrapper.tar.gz 2>/dev/null | head -1 || true)
+          if [ -z "$F" ]; then
+            echo "no wrapper archive found; nothing to do"
+            exit 0
+          fi
+          echo "unpacking $F"
+          tar xzf "$F"
+          rm -f "$F"
+          rm -f *wrapper.tar.gz
           git config user.name "wadhakkir-build"
           git config user.email "mohamedusama808@gmail.com"
           git add -A
