@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<title>وذَكِّر</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<meta name="theme-color" content="#0d1512" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="وذَكِّر" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icon-180.png" />
+<link rel="icon" href="icon-192.png" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar">
+    <div class="brand">وذَكِّر<span>.</span></div>
+    <div class="date" id="today-date"></div>
+  </header>
+
+  <main>
+    <!-- ================= الرئيسية ================= -->
+    <section class="view active" id="view-home">
+      <div class="card hero">
+        <div class="label" id="greeting">أهلًا</div>
+        <div class="big" id="home-total">٠</div>
+        <div class="sub">ذكر النهاردة</div>
+        <div class="bar" style="margin-top:16px"><i id="home-bar" style="width:0%"></i></div>
+        <div class="sub" id="home-sub" style="margin-top:8px">٠ من ٠</div>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat"><b id="home-streak">٠</b><span id="streak-label">يوم متتابع</span></div>
+        <div class="stat"><b id="home-next">—</b><span>التذكير الجاي</span></div>
+      </div>
+
+      <button class="btn gold block" id="go-mic" style="margin-top:14px">🎙️ ابدأ بالصوت</button>
+
+      <div class="section-title">وردك النهاردة</div>
+      <div class="card" id="home-wird-list"></div>
+    </section>
+
+    <!-- ================= الميكروفون ================= -->
+    <section class="view" id="view-mic">
+      <div class="mic-wrap">
+        <div class="ring" id="ring">
+          <svg width="240" height="240" viewBox="0 0 240 240">
+            <circle cx="120" cy="120" r="104" fill="none" stroke="#223028" stroke-width="12" />
+            <circle id="ring-fill" cx="120" cy="120" r="104" fill="none" stroke="#7fc8a9" stroke-width="12"
+                    stroke-linecap="round" stroke-dasharray="653.45" stroke-dashoffset="653.45" />
+          </svg>
+          <div class="inner">
+            <div class="count" id="mic-count">٠</div>
+            <div class="of" id="mic-target">من ١٠٠</div>
+          </div>
+        </div>
+
+        <div class="dhikr-title" id="mic-title">سبحان الله وبحمده</div>
+        <div class="dhikr-text" id="mic-text">سُبْحَانَ اللَّهِ وَبِحَمْدِهِ</div>
+        <div class="heard" id="heard">اضغط الزرار وابدأ تقول الذكر</div>
+
+        <div class="row-btns">
+          <button class="btn ghost" id="mic-prev" aria-label="الذكر السابق">›</button>
+          <button class="mic-btn" id="mic-btn" aria-label="تشغيل المايك">🎙️</button>
+          <button class="btn ghost" id="mic-next" aria-label="الذكر التالي">‹</button>
+        </div>
+        <div class="row-btns">
+          <button class="btn" id="mic-plus">+1 يدوي</button>
+          <button class="btn ghost" id="mic-details">الحديث وفضله</button>
+        </div>
+        <p class="note center" style="margin-top:14px">بيمنع الشاشة تقفل وهو شغال. لو لسه بتقفل: إعدادات ← الشاشة ← قفل تلقائي ← «أبدًا».</p>
+      </div>
+    </section>
+
+    <!-- ================= الأذكار ================= -->
+    <section class="view" id="view-list">
+      <div class="section-title">كل الأذكار</div>
+      <div id="list-body"></div>
+    </section>
+
+    <!-- ================= وردي ================= -->
+    <section class="view" id="view-wird">
+      <div class="section-title">وردك</div>
+      <div class="card" id="wird-list"></div>
+
+      <div class="section-title">جدول وردك</div>
+      <div class="card" id="schedule"></div>
+
+      <div class="section-title">التذكير</div>
+      <div class="card">
+        <div class="seg" id="freq-seg">
+          <button data-freq="5">كل ٥ دقايق</button>
+          <button data-freq="10">كل ١٠ دقايق</button>
+          <button data-freq="15">كل ١٥ دقيقة</button>
+          <button data-freq="daily">مرة في اليوم</button>
+        </div>
+        <div id="daily-time-row" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center">
+          <span>معاد التذكير اليومي</span>
+          <input type="time" id="daily-time" class="field" value="06:30" />
+        </div>
+        <div class="custom-box">
+          <div class="custom-head">مواعيد تخصني</div>
+          <div class="chips" id="custom-times"></div>
+          <div class="custom-add">
+            <input type="time" id="custom-time" class="field" value="12:00" />
+            <button class="btn" id="custom-add">ضيف</button>
+          </div>
+          <p class="note" style="margin-bottom:0">أي معاد تحدده هنا هيجي منه تنبيه لوحده، فوق التذكير العادي.</p>
+        </div>
+        <button class="btn block" id="notify-btn" style="margin-top:12px">فعّل تنبيهات الموبايل</button>
+        <button class="btn ghost block" id="reminder-test" style="margin-top:8px">جرّب شكل التذكير</button>
+        <p class="note" style="margin-bottom:0" id="notify-note">التذكير بيظهر والتطبيق مفتوح. لو المتصفح سامح بالإشعارات هيوصلك إشعار برّه التطبيق كمان.</p>
+      </div>
+
+      <div class="section-title">أهدافك</div>
+      <div class="card" id="goals-list"></div>
+      <div class="card">
+        <div style="display:flex;gap:8px">
+          <select id="goal-dhikr" class="field" style="flex:1"></select>
+          <input id="goal-target" class="field" type="number" min="1" step="1" value="100" style="width:88px" />
+        </div>
+        <input id="goal-action" class="field" placeholder="وبعدها تعمل إيه؟ (مثال: أقرأ صفحة)" style="margin-top:8px;width:100%" />
+        <button class="btn block" id="goal-add" style="margin-top:10px">ضيف هدف</button>
+      </div>
+
+      <div class="section-title">إعدادات الورد</div>
+      <button class="btn ghost block" id="edit-wird">اختار أذكار تانية</button>
+    </section>
+
+    <!-- ================= السجل ================= -->
+    <section class="view" id="view-log">
+      <div class="stat-row">
+        <div class="stat"><b id="log-total">٠</b><span>إجمالي الأذكار</span></div>
+        <div class="stat"><b id="log-days">٠</b><span>أيام مسجّلة</span></div>
+      </div>
+      <div class="section-title">آخر ٧ أيام</div>
+      <div class="card" id="log-body"></div>
+      <p class="note">الأحاديث منقولة من sunnah.com، ولفظ الحديث مختصر من نصه. كل ذكر مذكور بمصدره ودرجته.</p>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab active" data-view="home"><span class="ic">🏠</span>الرئيسية</button>
+    <button class="tab" data-view="list"><span class="ic">📖</span>الأذكار</button>
+    <button class="tab center" data-view="mic"><span class="ic">🎙️</span></button>
+    <button class="tab" data-view="wird"><span class="ic">🌙</span>وردي</button>
+    <button class="tab" data-view="log"><span class="ic">📊</span>السجل</button>
+  </nav>
+
+  <!-- ================= الأونبوردنج ================= -->
+  <div class="overlay hidden" id="onboard">
+    <div class="sheet">
+      <div class="ob-step" id="ob-0">
+        <div class="ob-mark">وذَكِّر</div>
+        <h2>أهلًا بيك</h2>
+        <p class="note">تطبيق يسمع ذكرك ويعدّه معاك، ويحفظ وردك، ويذكّرك كل شوية.</p>
+        <button class="btn gold block" id="ob-start">يلا نبدأ</button>
+      </div>
+
+      <div class="ob-step hidden" id="ob-1">
+        <h2>اختار وردك</h2>
+        <p class="note">اختار الذكر اللي عايز تحافظ عليه، وكل ذكر معاه الحديث ودرجته وفضله.</p>
+        <div id="ob-picks" class="ob-picks"></div>
+        <button class="btn gold block" id="ob-next-1">التالي</button>
+      </div>
+
+      <div class="ob-step hidden" id="ob-2">
+        <h2>كل قد إيه أذكّرك؟</h2>
+        <p class="note">التذكير بيفتحلك الذكر وفضله في وشك، وتقدر تبدأ العدّ على طول.</p>
+        <div class="ob-freq">
+          <button class="ob-freq-btn" data-freq="5">كل ٥ دقايق</button>
+          <button class="ob-freq-btn" data-freq="10">كل ١٠ دقايق</button>
+          <button class="ob-freq-btn" data-freq="15">كل ١٥ دقيقة</button>
+          <button class="ob-freq-btn" data-freq="daily">مرة في اليوم</button>
+        </div>
+        <div id="ob-daily-row" class="hidden" style="margin-top:14px;display:flex;justify-content:space-between;align-items:center">
+          <span>معاد التذكير</span>
+          <input type="time" id="ob-daily-time" class="field" value="06:30" />
+        </div>
+        <button class="btn gold block" id="ob-next-2" style="margin-top:18px">التالي</button>
+      </div>
+
+      <div class="ob-step hidden" id="ob-3">
+        <h2>تمام، كده وردك جاهز</h2>
+        <div class="card" id="ob-summary"></div>
+        <button class="btn gold block" id="ob-finish">ابدأ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= التذكير ================= -->
+  <div class="overlay hidden" id="prompt-overlay">
+    <div class="prompt-card">
+      <div class="pill gold" id="p-pill">تذكير</div>
+      <h3 id="p-title"></h3>
+      <div class="ar-big" id="p-arabic"></div>
+      <div class="note" id="p-fadl"></div>
+      <div class="src" id="p-source" style="margin-top:8px"></div>
+      <div class="row-btns">
+        <button class="btn gold" id="p-start">ابدأ الآن</button>
+        <button class="btn ghost" id="p-later">بعدين</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= رجوع بعد غياب ================= -->
+  <div class="overlay hidden" id="back-overlay">
+    <div class="prompt-card">
+      <div class="pill gold">وحشتنا</div>
+      <h3 id="back-title">فينك؟</h3>
+      <p class="note" id="back-text"></p>
+      <div class="row-btns">
+        <button class="btn gold" id="back-go">أكمل وردي</button>
+        <button class="btn ghost" id="back-later">بعدين</button>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="detail">
+    <h3 id="d-title"></h3>
+    <div class="ar-big" id="d-arabic"></div>
+    <div id="d-hadith" class="hadith hidden"></div>
+    <div class="note" id="d-fadl"></div>
+    <div class="src" id="d-source" style="margin-top:10px"></div>
+    <div class="row-btns">
+      <button class="btn gold" id="d-count">عدّ +1</button>
+      <button class="btn ghost" id="d-close">إغلاق</button>
+    </div>
+  </dialog>
+
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
