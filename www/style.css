@@ -363,3 +363,54 @@ input[type="time"] {
   margin-top: 10px; text-align: center; font-size: 12px; line-height: 1.6;
   color: var(--muted); min-height: 16px;
 }
+
+/* ---------- حركة خفيفة: إحساس تطبيق مش صفحة ---------- */
+@keyframes viewIn { from { opacity: 0; transform: translateY(10px) scale(0.996); } to { opacity: 1; transform: none; } }
+@keyframes settle { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: none; } }
+@keyframes bump { 0% { transform: scale(1); } 38% { transform: scale(1.085); } 100% { transform: scale(1); } }
+@keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.055); } }
+@keyframes halo { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.78; } }
+
+.view { animation: none; }
+.view.active { animation: viewIn 0.24s cubic-bezier(0.2, 0.8, 0.25, 1) both; }
+
+/* كل عنصر في الشاشة يستقر في مكانه بترتيب خفيف */
+.view.active > * { animation: settle 0.3s cubic-bezier(0.2, 0.9, 0.25, 1.04) both; }
+.view.active > *:nth-child(1) { animation-delay: 0ms; }
+.view.active > *:nth-child(2) { animation-delay: 26ms; }
+.view.active > *:nth-child(3) { animation-delay: 46ms; }
+.view.active > *:nth-child(4) { animation-delay: 62ms; }
+.view.active > *:nth-child(5) { animation-delay: 76ms; }
+.view.active > *:nth-child(6) { animation-delay: 88ms; }
+.view.active > *:nth-child(7) { animation-delay: 98ms; }
+.view.active > *:nth-child(n + 8) { animation-delay: 106ms; }
+
+/* الحلقة بتتحرك مع كل زيادة */
+#ring-fill { transition: stroke-dashoffset 0.4s cubic-bezier(0.2, 0.8, 0.25, 1); }
+#mic-count.bump { animation: bump 0.28s cubic-bezier(0.2, 0.9, 0.25, 1.1); }
+.bar > i { transition: width 0.32s cubic-bezier(0.2, 0.8, 0.25, 1); }
+
+/* زرار المايك بيتنفس وهو سامع */
+.mic-btn.on { animation: breathe 2.8s ease-in-out infinite; will-change: transform; }
+.ring.listening svg { animation: halo 2.8s ease-in-out infinite; }
+
+/* رد فعل صغير مع أي لمسة */
+button, .tab, .dhikr-card, .chip, .pick {
+  transition: transform 0.12s ease, background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+button:active, .tab:active, .dhikr-card:active, .chip:active, .pick:active { transform: scale(0.97); }
+.tab .ic { transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.25, 1.1); }
+.tab.active .ic { transform: scale(1.08); }
+
+/* إحساس عايم: ظل هادي على الكروت */
+.card { box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16); }
+.card.hero { box-shadow: 0 16px 34px rgba(0, 0, 0, 0.22); }
+.tabbar { box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.22); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
