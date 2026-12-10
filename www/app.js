@@ -323,14 +323,22 @@ function setHeard(t) {
   if (el) el.textContent = t;
 }
 
+let wakeState = "off";
+function setAwakeNote(txt) {
+  const el = document.getElementById("awake-note");
+  if (el) el.textContent = txt || "";
+}
+
 function startNoSleep() {
   if (sleepVideo) { try { sleepVideo.play().catch(() => {}); } catch (e) {} return; }
   try {
     const v = document.createElement("video");
     v.setAttribute("playsinline", "");
     v.setAttribute("webkit-playsinline", "");
-    v.muted = true;
-    v.defaultMuted = true;
+    v.setAttribute("x5-playsinline", "");
+    /* متكتّمش: iOS بيسيب الشاشة صاحية لو فيه صوت شغّال فعلاً، والفيديو ده صوته ساكت */
+    v.muted = false;
+    v.volume = 0.02;
     v.loop = true;
     v.preload = "auto";
     v.src = "silence.mp4";
@@ -345,12 +353,28 @@ function stopNoSleep() { if (sleepVideo) { try { sleepVideo.pause(); } catch (e)
 
 async function keepAwake() {
   startNoSleep();
+  if (!("wakeLock" in navigator)) {
+    wakeState = "unsupported";
+    setAwakeNote("المتصفح مش بيدعم تثبيت الشاشة، فبستخدم فيديو صامت بدلًا منه.");
+    return;
+  }
+  if (wakeLock) { wakeState = "on"; setAwakeNote("الشاشة ثابتة ✓"); return; }
   try {
-    if ("wakeLock" in navigator && !wakeLock) {
-      wakeLock = await navigator.wakeLock.request("screen");
-      wakeLock.addEventListener("release", () => { wakeLock = null; if (wantListen) setTimeout(keepAwake, 800); });
-    }
-  } catch (e) {}
+    wakeLock = await navigator.wakeLock.request("screen");
+    wakeState = "on";
+    setAwakeNote("الشاشة ثابتة ✓");
+    wakeLock.addEventListener("release", () => {
+      wakeLock = null;
+      if (wantListen) {
+        wakeState = "released";
+        setAwakeNote("الشاشة كانت هتقفل — بثبتها تاني…");
+        setTimeout(keepAwake, 800);
+      }
+    });
+  } catch (e) {
+    wakeState = "failed";
+    setAwakeNote("مش قادر أثبت الشاشة (" + ((e && e.name) ? e.name : "خطأ") + "). لو Low Power Mode شغال اقفله، وخلي «قفل تلقائي» على «أبدًا» مؤقتًا.");
+  }
 }
 function releaseAwake() {
   try { if (wakeLock) { wakeLock.release(); wakeLock = null; } } catch (e) {}
@@ -954,12 +978,21 @@ function init() {
 
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
+      save();
       if (listening) { try { rec.stop(); } catch (e) {} listening = false; }
       stopNoSleep();
     } else {
-      if (wantListen && !listening) { keepAwake(); startListening(); }
+      if (wantListen) { keepAwake(); if (!listening) startListening(); }
       checkReminders();
     }
+  });
+
+  window.addEventListener("pagehide", save);
+  window.addEventListener("pageshow", () => { if (wantListen) { keepAwake(); if (!listening) startListening(); } });
+  window.addEventListener("focus", () => { if (wantListen && !listening) { keepAwake(); startListening(); } });
+  /* أي لمسة على الشاشة محاولة تانية لتثبيتها (المتصفح بيسأل على لمسة) */
+  ["pointerdown", "touchstart", "click"].forEach((ev) => {
+    document.addEventListener(ev, () => { if (wantListen && !wakeLock) keepAwake(); }, { passive: true });
   });
 
   syncNativeSchedule();

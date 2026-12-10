@@ -1,4 +1,4 @@
-const CACHE = "wadhakkir-v14";
+const CACHE = "wadhakkir-v15";
 const ASSETS = ["./", "./index.html", "./style.css", "./data.js", "./app.js", "./silence.mp4", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
