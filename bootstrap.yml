@@ -1,0 +1,25 @@
+name: bootstrap
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    if: ${{ hashFiles('wrapper.tar.gz') != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack the wrapper archive into the repo
+        run: |
+          tar xzf wrapper.tar.gz
+          rm -f wrapper.tar.gz
+          git config user.name "wadhakkir-build"
+          git config user.email "mohamedusama808@gmail.com"
+          git add -A
+          git commit -m "unpack ios wrapper" || echo "nothing to commit"
+          git push
