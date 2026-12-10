@@ -126,74 +126,102 @@ function lev(a, b) {
   return prev[n];
 }
 
-function countFuzzy(textTokens, phTokens) {
-  if (!phTokens.length || textTokens.length < phTokens.length) return 0;
-  let c = 0, i = 0;
-  while (i <= textTokens.length - phTokens.length) {
-    let ok = 0;
-    for (let j = 0; j < phTokens.length; j++) {
-      const a = textTokens[i + j], b = phTokens[j];
-      if (a === b || (b.length >= 4 && lev(a, b) <= 1)) ok++;
-    }
-    if (ok === phTokens.length) { c++; i += phTokens.length; } else i++;
-  }
-  return c;
+/* ---------------- مطابقة الأذكار ----------------
+   بتعد كل مرة اتقال فيها الذكر جوه النص، وبتطابق كمان أول الذكر
+   لو المتعرف قطع آخره («استغفر» بدل «استغفر الله»). */
+function tokenize(s) { return normalize(s).split(" ").filter(Boolean); }
+function tokEq(t, p) { return t === p || (p.length >= 4 && lev(t, p) <= 1); }
+function runEq(toks, i, ph) {
+  for (let j = 0; j < ph.length; j++) if (!tokEq(toks[i + j], ph[j])) return false;
+  return true;
+}
+function freeRun(used, i, n) {
+  for (let j = 0; j < n; j++) if (used[i + j]) return false;
+  return true;
 }
 
-/* مطابقة بسيطة على نص واحد (بتُستخدم في الاختبارات) */
-function matchDhikr(text) {
-  const flat = squash(text);
-  const toks = normalize(text).split(" ").filter(Boolean);
-  let best = null;
+let PATS = null;
+function buildPatterns() {
+  const pats = [], stems = {};
   for (const d of ADHKAR) {
     const cands = [d.arabic].concat(d.aliases || []);
     for (const c of cands) {
-      const needle = squash(c);
-      if (needle.length < 5) continue;
-      let n = countSub(flat, needle);
-      if (!n) n = countFuzzy(toks, normalize(c).split(" ").filter(Boolean));
-      if (n > 0) {
-        const score = needle.length;
-        if (!best || score > best.score) best = { id: d.id, n, score };
+      const toks = tokenize(c);
+      if (!toks.length) continue;
+      if (toks.length > 1) pats.push({ id: d.id, toks });
+      const head = toks[0];
+      if (toks.length > 1 && head && head.length >= 5) {
+        (stems[head] = stems[head] || []).push({ id: d.id, len: toks.length });
       }
     }
   }
-  return best;
+  pats.sort((a, b) => b.toks.length - a.toks.length);
+  PATS = { pats, stems };
 }
 
-/* يحلل نص كامل: الأطول الأول، وكل كلمة تتعد مرة واحدة بس */
+/* كل جملة تتعد مرة واحدة بس، والأطول الأول */
 function analyze(text) {
-  const toks = normalize(text).split(" ").filter(Boolean);
+  if (!PATS) buildPatterns();
+  const toks = tokenize(text);
   const used = new Array(toks.length).fill(false);
   const out = {};
-  const order = ADHKAR.slice().sort(
-    (a, b) => normalize(b.arabic).split(" ").length - normalize(a.arabic).split(" ").length
-  );
-  for (const d of order) {
-    const cands = [d.arabic].concat(d.aliases || [])
-      .map((c) => normalize(c).split(" ").filter(Boolean))
-      .filter((p) => p.join("").length >= 5)
-      .sort((x, y) => y.length - x.length);
-    let bestN = 0, bestLen = 0, bestSpans = [];
-    for (const ph of cands) {
-      let n = 0;
-      const spans = [];
-      let i = 0;
-      while (i <= toks.length - ph.length) {
-        let ok = true;
-        for (let j = 0; j < ph.length; j++) {
-          if (used[i + j]) { ok = false; break; }
-          const t = toks[i + j], p = ph[j];
-          if (!(t === p || (p.length >= 4 && lev(t, p) <= 1))) { ok = false; break; }
-        }
-        if (ok) { n++; spans.push(i); i += ph.length; } else i++;
+  const cur = dhikrById(S.current);
+  const curPats = cur ? [cur.arabic].concat(cur.aliases || []).map(tokenize).filter((t) => t.length) : [];
+
+  const at = (i) => {
+    /* ١) الذكر المختار الأول */
+    for (const ph of curPats) {
+      if (i + ph.length > toks.length) continue;
+      if (freeRun(used, i, ph.length) && runEq(toks, i, ph)) return { id: cur.id, len: ph.length };
+    }
+    /* ١ب) أول الذكر لو الكلام اتقطع */
+    for (const ph of curPats) {
+      for (let L = ph.length - 1; L >= 1; L--) {
+        const seg = ph.slice(0, L);
+        if (seg.join("").length < 5 || i + L > toks.length) continue;
+        if (freeRun(used, i, L) && runEq(toks, i, seg)) return { id: cur.id, len: L };
       }
-      if (n > bestN) { bestN = n; bestLen = ph.length; bestSpans = spans; }
     }
-    if (bestN > 0) {
-      out[d.id] = bestN;
-      for (const st of bestSpans) for (let j = 0; j < bestLen; j++) used[st + j] = true;
+    /* ٢) أي ذكر تاني كامل */
+    for (const p of PATS.pats) {
+      const L = p.toks.length;
+      if (i + L > toks.length) continue;
+      if (freeRun(used, i, L) && runEq(toks, i, p.toks)) return { id: p.id, len: L };
     }
+    /* ٣) بذرة ذكر مميزة */
+    for (const head in PATS.stems) {
+      if (!tokEq(toks[i], head)) continue;
+      const cands = PATS.stems[head];
+      const pick = cands.length === 1 ? cands[0].id
+        : (cands.some((c) => c.id === S.current) ? S.current
+          : cands.slice().sort((a, b) => a.len - b.len)[0].id);
+      return { id: pick, len: 1 };
+    }
+    return null;
+  };
+
+  for (let i = 0; i < toks.length; i++) {
+    if (used[i]) continue;
+    const m = at(i);
+    if (!m) continue;
+    out[m.id] = (out[m.id] || 0) + 1;
+    for (let j = 0; j < m.len; j++) used[i + j] = true;
+  }
+
+  /* لو المتعرف لزق الكلام («استغفرالله») نعد الذكر المختار على النص المسحوق */
+  if (cur && !out[cur.id]) {
+    const flat = squash(text);
+    let best = 0;
+    for (const ph of curPats) {
+      const full = ph.join("");
+      if (full.length >= 5) best = Math.max(best, countSub(flat, full));
+      for (let L = ph.length - 1; L >= 1; L--) {
+        const seg = ph.slice(0, L).join("");
+        if (seg.length < 5) break;
+        best = Math.max(best, countSub(flat, seg));
+      }
+    }
+    if (best) out[cur.id] = best;
   }
   return out;
 }
@@ -201,19 +229,46 @@ function analyze(text) {
 let sessionCounted = {};
 function resetSession() { sessionCounted = {}; }
 
+/* نص تراكمي جوه جلسة واحدة: بنضيف الفرق بس */
 function countFromText(text) {
   const occ = analyze(text);
   let added = 0;
   for (const id in occ) {
     const prev = sessionCounted[id] || 0;
     if (occ[id] > prev) {
-      const delta = occ[id] - prev;
+      const d = occ[id] - prev;
       sessionCounted[id] = occ[id];
-      addCount(id, delta);
-      added += delta;
+      addCount(id, d);
+      added += d;
     }
   }
+  if (added) bumpCount();
   return added;
+}
+
+/* نتيجة جاية لوحدها (أندرويد / آيفون): كل نتيجة جلسة جديدة */
+let lastUttKey = "", lastUttAt = 0;
+function countUtterance(text) {
+  const key = squash(text);
+  if (!key) return 0;
+  const now = Date.now();
+  if (key === lastUttKey && now - lastUttAt < 600) return 0;
+  if (lastUttKey && key.length > lastUttKey.length && now - lastUttAt < 2500 && key.indexOf(lastUttKey) === 0) {
+    lastUttKey = key; lastUttAt = now;
+    return countFromText(text);
+  }
+  lastUttKey = key; lastUttAt = now;
+  resetSession();
+  return countFromText(text);
+}
+
+/* نبضة صغيرة على الرقم لما يزيد */
+function bumpCount() {
+  const el = document.getElementById("mic-count");
+  if (!el) return;
+  el.classList.remove("bump");
+  void el.offsetWidth;
+  el.classList.add("bump");
 }
 
 /* ---------------- counting ---------------- */
@@ -249,6 +304,8 @@ async function startCapListening() {
       });
       SRP.addListener("listeningState", (e) => {
         if (e && e.status === "stopped" && wantListen) {
+          lastUttKey = "";
+          resetSession();
           setTimeout(() => { if (wantListen) startCapListening(); }, 700);
         }
       });
@@ -299,20 +356,19 @@ async function syncCapSchedule() {
   } catch (e) {}
 }
 
-/* يستقبل نص الكلام من تطبيق الأندرويد */
+/* يستقبل نص الكلام من تطبيق الأندرويد أو الآيفون */
 window.__onSpeech = function (text) {
   const clean = String(text || "").trim();
   if (!clean) return;
-  if (clean === lastNativeText && Date.now() - lastNativeAt < 900) return;
-  lastNativeText = clean;
-  lastNativeAt = Date.now();
-  const occ = analyze(clean);
-  let added = 0;
-  for (const id in occ) { addCount(id, occ[id]); added += occ[id]; }
+  const added = countUtterance(clean);
   setHeard((added ? "✓ " : "… ") + lastWords(clean));
-  if (added && NATIVE && NATIVE.vibrate) { try { NATIVE.vibrate(); } catch (e) {} }
+  if (added) {
+    if (NATIVE && NATIVE.vibrate) { try { NATIVE.vibrate(); } catch (e) {} }
+    if (navigator.vibrate) { try { navigator.vibrate(15); } catch (e) {} }
+  }
 };
 let rec = null, listening = false, wantListen = false, wakeLock = null, sleepVideo = null;
+let lastResultAt = 0, watchdog = null;
 
 function lastWords(t) {
   const w = String(t).trim().split(/\s+/);
@@ -423,6 +479,7 @@ function startListening() {
       }
       const text = (finals.join(" ") + " " + interim).trim();
       if (!text) return;
+      lastResultAt = Date.now();
       const added = countFromText(text);
       setHeard((added ? "✓ " : "… ") + lastWords(text));
       if (added && navigator.vibrate) { try { navigator.vibrate(15); } catch (err) {} }
@@ -440,13 +497,18 @@ function startListening() {
       }
     };
 
+    rec.onstart = () => { lastResultAt = Date.now(); };
     rec.onend = () => {
-      if (wantListen) setTimeout(() => { try { rec.start(); resetSession(); } catch (err) {} }, 250);
-      else setListeningUI(false);
+      if (!wantListen) { setListeningUI(false); return; }
+      /* قفل الجلسة وقام فورًا من غير فراغ */
+      resetSession();
+      rec.start();
     };
 
     resetSession();
+    lastResultAt = Date.now();
     rec.start();
+    startWatchdog();
     listening = true;
     wantListen = true;
     keepAwake();
@@ -457,11 +519,24 @@ function startListening() {
   }
 }
 
+
+/* لو الجلسة ماتت من غير ما تقول (آيفون بيعمل كده) نرجّعها */
+function startWatchdog() {
+  if (watchdog) return;
+  watchdog = setInterval(() => {
+    if (!wantListen || CAP || NATIVE) return;
+    if (Date.now() - lastResultAt < 9000) return;
+    try { rec.start(); lastResultAt = Date.now(); } catch (e) {}
+  }, 3000);
+}
+function stopWatchdog() { if (watchdog) { clearInterval(watchdog); watchdog = null; } }
+
 function stopListening() {
   if (CAP) { stopCapListening(); }
   if (NATIVE) { try { NATIVE.stopListen(); } catch (e) {} }
   wantListen = false;
   listening = false;
+  stopWatchdog();
   if (rec) { try { rec.stop(); } catch (e) {} }
   releaseAwake();
   setListeningUI(false);
