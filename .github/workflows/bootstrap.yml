@@ -25,6 +25,9 @@ jobs:
           tar xzf "$F"
           rm -f "$F"
           rm -f *wrapper.tar.gz
+          # the build workflow is added through the web UI, so the bot token
+          # does not need the workflows permission
+          rm -f .github/workflows/ios.yml
           git config user.name "wadhakkir-build"
           git config user.email "mohamedusama808@gmail.com"
           git add -A
