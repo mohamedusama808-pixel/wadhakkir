@@ -9,7 +9,8 @@ set -euo pipefail
 AD=android
 RES="$AD/app/src/main/res"
 ICON="www/icon-512.png"
-IM=$(command -v magick || command -v convert)
+IM=$(command -v magick || command -v convert || true)
+[ -n "$IM" ] || { echo "ImageMagick (magick/convert) is required"; exit 1; }
 
 echo "== min SDK =="
 sed -i 's/^\(\s*minSdkVersion\s*=\s*\).*/\123/' "$AD/variables.gradle"
