@@ -26,7 +26,17 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - uses: android-actions/setup-android@v3
+      - name: Check the Android SDK on the runner
+        run: |
+          set -euo pipefail
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms" || true
+          ls "$ANDROID_HOME/build-tools" || true
+          SDKMANAGER=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)
+          echo "sdkmanager=$SDKMANAGER"
+          if [ -n "$SDKMANAGER" ] && ! ls "$ANDROID_HOME/platforms" 2>/dev/null | grep -qx "android-35"; then
+            yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platforms;android-35" >/dev/null || true
+          fi
 
       - name: Fetch the live web app into the wrapper
         run: |
