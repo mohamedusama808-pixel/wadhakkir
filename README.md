@@ -24,3 +24,31 @@ using the user's normal (free) Apple ID, and expires 7 days later.
 6. On the iPhone: Settings → Privacy & Security → Developer Mode → on → restart.
 7. Settings → General → VPN & Device Management → trust the developer.
 8. Re-sign every 7 days (same steps; Sideloadly can auto-refresh over Wi-Fi).
+
+---
+
+# Android build (APK)
+
+Same web app, wrapped with **Capacitor 7** instead of 9 (Capacitor 9 needs Android 8.0; the test
+phone is an Android 7.1.1 Oppo F5), so `minSdk` is 23 and it installs on Android 6.0+.
+Built on a free `ubuntu-latest` runner, debug-signed (no Play Console, no paid signing).
+
+- `android-app/` — the Android wrapper: its own `package.json`, `capacitor.config.json`, and
+  `scripts/patch-android.sh` (min SDK, Arabic app label, launcher icon + splash from `www/icon-512.png`).
+- `.github/workflows/android.yml` — downloads the **live** site from wadhakkir.surge.sh into
+  `android-app/www` at build time (so the APK carries the current app, not a stale copy),
+  adds the platform, builds and publishes.
+
+Download (direct, no login):
+
+```
+https://github.com/mohamedusama808-pixel/wadhakkir/releases/download/android-latest/wadhakkir.apk
+```
+
+On the phone: open that link in the browser, allow "install unknown apps" for the browser, install.
+
+Differences from the web app on Android:
+
+- Notifications are scheduled natively (Capacitor LocalNotifications) and fire with the app closed.
+- Web push (the Cloudflare worker used for the iPhone lock screen) does not work inside a WebView.
+- The app is bundled, not live: a rebuild is needed to pick up new site content.
